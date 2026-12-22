@@ -2,14 +2,52 @@ import pandas as pd
 
 def fit_date_values(df):
 
-    df[['Emissão', 'Vencimento', 'Data Pagamento']] = df[['Emissão', 'Vencimento', 'Data Pagamento']].apply(pd.to_datetime, errors='coerce', format='mixed')
-    df[['Valor', 'Valor Pago']] = df[['Valor', 'Valor Pago']].apply(pd.to_numeric, errors='coerce')
+    # datas
+    emissao = df['Emissão']
+    date_iso = pd.to_datetime(emissao, errors='coerce', format='ISO8601')
+    date_br = pd.to_datetime(emissao, errors='coerce', format='mixed', dayfirst=True)
+    df['Emissão'] = date_iso.fillna(date_br)
+
+    vencimento = df['Vencimento']
+    date_iso = pd.to_datetime(vencimento, errors='coerce', format='ISO8601')
+    date_br = pd.to_datetime(vencimento, errors='coerce', format='mixed', dayfirst=True)
+    df['Vencimento'] = date_iso.fillna(date_br)
+
+    data_pagamento = df['Data Pagamento']
+    date_iso = pd.to_datetime(data_pagamento, errors='coerce', format='ISO8601')
+    date_br = pd.to_datetime(data_pagamento, errors='coerce', format='mixed', dayfirst=True)
+    df['Data Pagamento'] = date_iso.fillna(date_br)
+
+    # valores
+    clean_value = (
+        df['Valor'].astype(str)
+        .str.replace("R$", "", regex=False)
+        .str.replace(r"\s+", "", regex=True)
+    )
+    value_br = clean_value.str.contains(",", na=False)
+    clean_value = clean_value.where(
+        ~value_br,
+        clean_value.str.replace(".", "", regex=False).str.replace(",", ".", regex=False)
+    )
+    df['Valor'] = pd.to_numeric(clean_value, errors='coerce')
+
+    clean_value = (
+        df['Valor Pago'].astype(str)
+        .str.replace("R$", "", regex=False)
+        .str.replace(r"\s+", "", regex=True)
+    )
+    value_br = clean_value.str.contains(",", na=False)
+    clean_value = clean_value.where(
+        ~value_br,
+        clean_value.str.replace(".", "", regex=False).str.replace(",", ".", regex=False)
+    )
+    df['Valor Pago'] = pd.to_numeric(clean_value, errors='coerce')
 
     return df
 
-def sanity_check(df):
+def sanity_check(df, filename):
 
-    with open("sanity_check.md", "w", encoding="utf-8") as arquivo:
+    with open(filename, "w", encoding="utf-8") as arquivo:
 
         arquivo.write("# Sanity Check Report\n")
         arquivo.write("===================\n\n")
@@ -35,8 +73,15 @@ def sanity_check(df):
         cnpjs_multiple_clients = df.groupby('CNPJ').filter(lambda x: x['Cliente'].nunique() > 1)
         cnpjs_multiple_clients = cnpjs_multiple_clients.groupby('CNPJ', as_index=False)['Cliente'].agg(', '.join)
         if not cnpjs_multiple_clients.empty:
-            arquivo.write('Tabela em markdown:\n\n')
             arquivo.write(cnpjs_multiple_clients.to_markdown(index=False))
+        else:
+            arquivo.write("\tNenhum registro encontrado.\n")
+
+        arquivo.write("\n### Clientes associados a mais de um CNPJ:\n")
+        clients_multiple_cnpjs = df.groupby('Cliente').filter(lambda x: x['CNPJ'].nunique() > 1)
+        clients_multiple_clients = clients_multiple_cnpjs.groupby('Cliente', as_index=False)['CNPJ'].agg(', '.join)
+        if not clients_multiple_clients.empty:
+            arquivo.write(clients_multiple_clients.to_markdown(index=False))
         else:
             arquivo.write("\tNenhum registro encontrado.\n")
 
@@ -60,3 +105,23 @@ def sanity_check(df):
             arquivo.write(overpaid_titles.to_markdown(index=False))
         else:
             arquivo.write("\tNenhum registro encontrado.\n")
+
+def fit_issues(df):
+
+    df = df.drop_duplicates()
+
+    name = df["Cliente"].astype("string").str.strip().str.replace(r"\s+", " ", regex=True)
+
+    def get_mode(s):
+        moda = s.mode()
+        return moda.iloc[0] if not moda.empty else pd.NA
+
+    df["Cliente"] = name.groupby(df["CNPJ"]).transform(get_mode).fillna(name)
+
+    assert (df.groupby("CNPJ")["Cliente"].nunique() <= 1).all()
+
+    df["CNPJ"] = df["CNPJ"].groupby(df["Cliente"]).transform(get_mode).fillna(df["CNPJ"])
+
+    assert (df.groupby("Cliente")["CNPJ"].nunique() <= 1).all()
+
+    return df

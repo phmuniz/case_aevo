@@ -42,7 +42,7 @@
 
 	Coluna: Valor
 	Tipo de dado: float64
-	Valores Nulos: 12
+	Valores Nulos: 0
 	Valores Únicos: 12
 
 
@@ -82,8 +82,6 @@
 | T-1236      | Gráfica Impressão Rápida Ltda | 94.948.214/0001-38 |    5047 | 2026-10-21 00:00:00 | 2026-11-20 00:00:00 |  1890   | NaT                 |        nan   | Em aberto | Carla         |
 | T-1236      | Gráfica Impressão Rápida Ltda | 94.948.214/0001-38 |    5047 | 2026-10-21 00:00:00 | 2026-11-20 00:00:00 |  1890   | NaT                 |        nan   | Em aberto | Carla         |
 ### CNPJ's associados a mais de um cliente:
-Tabela em markdown:
-
 | CNPJ               | Cliente                                                                                                                                                                                                                         |
 |:-------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 01.610.550/0001-95 | Hotel  Mar Azul Ltda, Hotel Mar Azul Ltda, Hotel Mar Azul Ltda, Hotel Mar Azul Ltda, Hotel Mar Azul Ltda, Hotel Mar Azul Ltda                                                                                                   |
@@ -98,6 +96,10 @@ Tabela em markdown:
 | 72.731.778/0001-81 | Grupo Vale Verde Ltda, Grupo Vale Verde, Grupo Vale Verde Ltda, GRUPO VALE VERDE LTDA, GRUPO VALE VERDE LTDA, Grupo Vale Verde Ltda, Grupo Vale Verde Ltda                                                                      |
 | 94.055.761/0001-94 | ALFA TECH, Alfa Tech Ltda, ALFA TECH, Alfa Tech Ltda, Alfa Tech Ltda, Alfa Tech Ltda, Alfa Tech LTDA.                                                                                                                           |
 | 99.065.939/0001-00 | Energia Limpa Soluções S.A., Energia Limpa Soluções S.A., Energia Limpa Soluções S.A., Energia Limpa Soluções S.A., Energia Limpa Soluções S.A. , Energia Limpa Soluções S.A., Energia Limpa Soluções S.A.                      |
+### Clientes associados a mais de um CNPJ:
+| Cliente             | CNPJ                                                                                               |
+|:--------------------|:---------------------------------------------------------------------------------------------------|
+| Hotel Mar Azul Ltda | 01.640.550/0001-95, 01.610.550/0001-95, 01.610.550/0001-95, 01.610.550/0001-95, 01.610.550/0001-95 |
 ### Data de emissão posterior a data de vencimento:
 	Nenhum registro encontrado.
 
