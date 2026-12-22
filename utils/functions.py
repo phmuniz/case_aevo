@@ -1,4 +1,5 @@
 import pandas as pd
+import numpy as np
 
 def fit_date_values(df):
 
@@ -123,5 +124,53 @@ def fit_issues(df):
     df["CNPJ"] = df["CNPJ"].groupby(df["Cliente"]).transform(get_mode).fillna(df["CNPJ"])
 
     assert (df.groupby("Cliente")["CNPJ"].nunique() <= 1).all()
+
+    return df
+
+'''
+Colunas novas: SD(Saldo Devedor), DI(Dias de Inadimplência), Status
+
+SD = Valor - Valor Pago
+
+Se Data Vencimento >= Data Base e Data Pagamento é nula, então Status = Em Aberto -> DI = 0
+Se Data Vencimento >= Data Base e Data Pagamento não é nula e SD<=0, então Status = Pago -> DI = 0
+Se Data Vencimento >= Data Base e Data Pagamento não é nula e SD>0, então Status = Pago Parcial -> DI = 0
+
+Se Data Vencimento < Data Base e SD > 0 e Data Pagamento é nula, então Status = Em Atraso -> DI = (Data Base - Data Vencimento)
+
+Se Data Vencimento < Data Base e SD<=0 e Data Pagamento <= Data Vencimento, então Status = Pago -> DI = 0
+Se Data Vencimento < Data Base e SD<=0 e Data Pagamento > Data Vencimento, então Status = Pago com Atraso -> DI = (Data Pagamento - Data Vencimento)
+Se Data Vencimento < Data Base e SD>0 e Data Pagamento não é nula, então Status = Em Atraso Parcial -> DI = (Data Base - Data Vencimento)
+
+'''
+
+def calculate_status_and_di(df, base_date):
+
+    base = pd.Timestamp(base_date)
+    venc, pgto, valor = df["Vencimento"], df["Data Pagamento"], df["Valor"]
+
+    # Só conta o que foi pago até a data base
+    pago = df["Valor Pago"].fillna(0)
+    pago_base = pago.where(pgto <= base, 0)
+
+    df["SD"] = (valor - pago_base).round(2).clip(lower=0)
+
+    verificar = (pgto.isna() != (pago == 0)) | venc.isna() | valor.isna()
+    quitado = df["SD"] == 0
+    vencido = venc < base
+    parcial = (pago_base > 0) & ~quitado
+
+    # A ordem importa: vale a primeira condição verdadeira
+    df["Status_calc"] = np.select(
+        [verificar, quitado & (pgto <= venc), quitado, vencido & parcial, vencido, parcial],
+        ["Verificar", "Pago", "Pago com Atraso", "Em Atraso Parcial", "Em Atraso", "Pago Parcial"],
+        default="Em Aberto",
+    )
+
+    di = pd.Series(0, index=df.index, dtype="Int64")
+    di = di.mask(df["Status_calc"] == "Pago com Atraso", (pgto - venc).dt.days.astype("Int64"))
+    di = di.mask(df["Status_calc"].isin(["Em Atraso", "Em Atraso Parcial"]),
+                (base - venc).dt.days.astype("Int64"))
+    df["DI"] = di.mask(df["Status_calc"] == "Verificar")
 
     return df
