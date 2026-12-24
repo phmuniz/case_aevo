@@ -24,6 +24,8 @@ Para desenvolver esta tarefa foram utilizadas as seguintes ferramentas:
 
 ### Task 2: Diagnóstico e Proposta do Fluxo de Cobrança
 
+<img src="assets/fluxo.png" />
+
 #### Relato
 `
 "Todo dia 5 eu exporto do ERP os títulos vencidos e cruzo com a nossa planilha de controle, porque
