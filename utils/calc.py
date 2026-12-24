@@ -70,3 +70,18 @@ def get_client_insights(df):
     df_clients['Taxa_de_Valor_Inadimplente'] = (df_clients['Total_SD'] / df_clients['Total_Valor_Titulos_Vencidos']).round(3)
 
     return df_clients
+
+def get_months_insights(df):
+
+    # mes/ano no formato MM/YYYY
+    df['Mes_Ano'] = df['Vencimento'].dt.strftime('%m/%Y')
+
+    df_months = df.groupby("Mes_Ano").agg(
+        Total_Titulos=pd.NamedAgg(column="CNPJ", aggfunc="count"),
+        Titulos_Atrasados_No_Mes=pd.NamedAgg(column="Status_calc", aggfunc=lambda x: x.isin(["Em Atraso", "Em Atraso Parcial", "Pago com Atraso"]).sum()),
+        Titulos_Pagos=pd.NamedAgg(column="Status_calc", aggfunc=lambda x: (x == "Pago").sum()),
+    ).reset_index()
+
+    df_months['Taxa_de_Inadimplencia'] = (df_months['Titulos_Atrasados_No_Mes'] / df_months['Total_Titulos']).round(3)
+
+    return df_months
