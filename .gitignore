@@ -1,2 +1,5 @@
 __pycache__/
 teste.csv
+oauth_cliente.json
+token.json
+.env
